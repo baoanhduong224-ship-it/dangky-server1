@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Đăng ký TNACraft</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    .box {
+      background: #111;
+      padding: 30px;
+      border-radius: 14px;
+      width: 100%;
+      max-width: 420px;
+    }
+
+    input, textarea, button, select {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    input, textarea, select {
+      background: #1e1e1e;
+      color: white;
+    }
+
+    button {
+      background: #4caf50;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h2>🎮 Đăng ký TNACraft SMP</h2>
+  <form id="regForm">
+    <input id="ign" placeholder="Tên Minecraft" required>
+    <input id="discord" placeholder="Discord" required>
+    <input id="age" type="number" placeholder="Tuổi" required>
+    <textarea id="reason" placeholder="Lý do tham gia"></textarea>
+
+    <select id="questionSelect" required>
+      <option value="">❓ Chọn câu hỏi xác nhận</option>
+    </select>
+    <input id="answer" placeholder="Trả lời câu hỏi" required>
+
+    <button type="submit">Gửi đăng ký</button>
+  </form>
+</div>
+
+<script>
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1352602230041083955/BiCiOyKSqsPvR8wGe7N0ZTPrdzxhU8S3TIev9fO3PwnRjlVYCo9lHEyNbY0VNgrd_7m4"; // Webhook chính nhận đơn
+const USER_NOTIFY_WEBHOOK = "https://discord.com/api/webhooks/1352602230041083955/BiCiOyKSqsPvR8wGe7N0ZTPrdzxhU8S3TIev9fO3PwnRjlVYCo9lHEyNbY0VNgrd_7m4"; // Webhook gửi thông báo duyệt/từ chối cho người chơi
+
+// Danh sách câu hỏi bảo mật ngẫu nhiên
+const questions = [
+  { q: "2 + 2 = ?", a: "4" },
+  { q: "Minecraft sinh ra năm nào?", a: "2009" },
+  { q: "TNA là viết tắt của gì?", a: "TNACraft" },
+  { q: "Màu chủ đạo của server?", a: "xanh" }
+];
+
+// Chọn random câu hỏi khi load
+function loadRandomQuestion() {
+  const index = Math.floor(Math.random() * questions.length);
+  const select = document.getElementById("questionSelect");
+  select.innerHTML = `<option value="${index}">${questions[index].q}</option>`;
+}
+loadRandomQuestion();
+
+document.getElementById("regForm").addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const qIndex = document.getElementById("questionSelect").value;
+  const answer = document.getElementById("answer").value.trim();
+
+  if(answer.toLowerCase() !== questions[qIndex].a.toLowerCase()) {
+    alert("❌ Trả lời câu hỏi xác nhận sai!");
+    loadRandomQuestion(); // load câu hỏi mới
+    return;
+  }
+
+  const data = {
+    embeds: [{
+      title: "📩 ĐƠN ĐĂNG KÝ MỚI",
+      color: 5763719,
+      fields: [
+        { name: "🎮 IGN", value: ign.value || "Không có", inline: true },
+        { name: "💬 Discord", value: discord.value || "Không có", inline: true },
+        { name: "🎂 Tuổi", value: age.value || "Không có", inline: true },
+        { name: "📝 Lý do", value: reason.value || "Không ghi" },
+        { name: "❓ Câu hỏi xác nhận", value: questions[qIndex].q },
+        { name: "📝 Trả lời", value: answer }
+      ],
+      footer: { text: "TNACraft Registration" },
+      timestamp: new Date()
+    }]
+  };
+
+  // Gửi lên webhook admin
+  fetch(WEBHOOK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data)
+  })
+  .then(() => {
+    alert("✅ Gửi đăng ký thành công! Admin sẽ duyệt.");
+    this.reset();
+    loadRandomQuestion();
+  })
+  .catch(() => {
+    alert("❌ Lỗi gửi form!");
+  });
+});
+
+// Ví dụ gửi thông báo duyệt/từ chối
+function notifyUser(discordTag, status) {
+  fetch(USER_NOTIFY_WEBHOOK, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      content: `📢 ${discordTag}, đơn đăng ký của bạn đã được **${status}**!`
+    })
+  });
+}
+
+// Test notify (admin click) → thực tế sẽ dùng bot Discord quản lý
+// notifyUser("Player#1234", "duyệt"); 
+// notifyUser("Player#1234", "từ chối"); 
+</script>
+</body>
+</html>
